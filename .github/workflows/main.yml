@@ -39,10 +39,14 @@ jobs:
           RUN_KEY: ${{ github.run_id }}
         run: python gann_engine.py
 
-      - name: Commit & Push gann_data.json & alert state
+      - name: Commit & Push gann_data.json
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add gann_data.json .last_alert_key.txt
-          git diff --staged --quiet || git commit -m "Update gann_data.json & single alert state"
-          git push
+          if [ -f gann_data.json ]; then
+            git add gann_data.json
+            git diff --staged --quiet || git commit -m "Update gann_data.json"
+            git push
+          else
+            echo "gann_data.json not generated; skipping commit."
+          fi
