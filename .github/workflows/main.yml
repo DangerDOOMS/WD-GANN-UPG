@@ -1,0 +1,48 @@
+name: Run W.D. Gann Cycle Engine
+
+on:
+  schedule:
+    - cron: "15 10 * * *"   # Daily ~15:45 IST (Mon-Sun)
+  workflow_dispatch:
+
+concurrency:
+  group: gann-cycle-single-run
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install numpy pandas yfinance requests
+
+      - name: Run gann_engine.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MAIL_SMTP_HOST: ${{ secrets.MAIL_SMTP_HOST }}
+          MAIL_SMTP_PORT: ${{ secrets.MAIL_SMTP_PORT }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          RUN_KEY: ${{ github.run_id }}
+        run: python gann_engine.py
+
+      - name: Commit & Push gann_data.json & alert state
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add gann_data.json .last_alert_key.txt
+          git diff --staged --quiet || git commit -m "Update gann_data.json & single alert state"
+          git push
